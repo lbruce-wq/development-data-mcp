@@ -1,0 +1,52 @@
+[
+  {
+    "id": "population-cross-source",
+    "question": "Compare Uganda's latest total population in World Bank and UNICEF, preserving estimate type and multiplier.",
+    "sources": ["world_bank", "unicef"]
+  },
+  {
+    "id": "life-expectancy-sex",
+    "question": "Retrieve Uganda life expectancy by sex with uncertainty bounds from WHO.",
+    "sources": ["who_gho"]
+  },
+  {
+    "id": "stunting-definition",
+    "question": "Find survey-based and model-based child stunting indicators and explain why they must not be silently merged.",
+    "sources": ["world_bank", "who_gho", "unicef"]
+  },
+  {
+    "id": "gdp-trend",
+    "question": "Retrieve GDP per capita for Uganda and Kenya from 2015 onward with citations.",
+    "sources": ["world_bank"]
+  },
+  {
+    "id": "under-five-mortality",
+    "question": "Find the best official under-five mortality series and identify whether it is reported or modelled.",
+    "sources": ["world_bank", "who_gho", "unicef"]
+  },
+  {
+    "id": "food-production",
+    "question": "Retrieve maize production quantity for Uganda and Kenya from FAOSTAT with units and flags.",
+    "sources": ["faostat"]
+  },
+  {
+    "id": "rural-urban",
+    "question": "Discover whether child nutrition data for Uganda are available by urban and rural residence.",
+    "sources": ["unicef", "who_gho"]
+  },
+  {
+    "id": "youth-unemployment",
+    "question": "Compare youth unemployment in three East African countries and preserve the age definition.",
+    "sources": ["world_bank"]
+  },
+  {
+    "id": "source-disagreement",
+    "question": "Identify materially different values for a similarly named indicator and explain metadata differences.",
+    "sources": ["world_bank", "who_gho", "unicef"]
+  },
+  {
+    "id": "microdata-pathway",
+    "question": "When published disaggregation is unavailable, identify relevant public microdata catalogues without claiming access.",
+    "sources": ["dhs", "world_bank_microdata"]
+  }
+]

@@ -17,5 +17,5 @@ def test_indicator_search_finds_stunting() -> None:
 
 def test_indicator_search_respects_source_filter() -> None:
     results = search_seed_indicators("population", source_ids=["unicef"])
-    assert results == []
-
+    assert len(results) == 1
+    assert results[0].series_ref == "unicef:DM/DM_POP_TOT"

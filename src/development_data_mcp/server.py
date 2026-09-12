@@ -4,6 +4,9 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
+from .adapters.faostat_auth import FaostatTokenProvider
+from .adapters.unicef import UnicefSdmxAdapter
+from .adapters.who_gho import WhoGhoAdapter
 from .adapters.world_bank import WorldBankIndicatorsAdapter
 from .registry import indicator_by_ref, load_registry, search_seed_indicators
 
@@ -30,14 +33,41 @@ def list_sources(topic: str | None = None) -> list[dict]:
 
 
 @mcp.tool()
-def search_indicators(
+def get_source_setup(source_id: str) -> dict:
+    """Explain source access requirements without exposing server secrets."""
+    source = next((item for item in load_registry()[0] if item.id == source_id), None)
+    if source is None:
+        raise ValueError(f"Unknown source: {source_id}")
+    result = source.model_dump()
+    if source_id == "faostat":
+        result.update(
+            {
+                "server_configured": FaostatTokenProvider().configured,
+                "registration_url": "https://www.fao.org/faostat/",
+                "operator_environment_variables": ["FAOSTAT_USER", "FAOSTAT_PASSWORD"],
+                "credential_policy": (
+                    "Hosted deployments use one server-side service account and request a token "
+                    "only when a FAOSTAT query arrives. Credentials and tokens are never returned "
+                    "to MCP clients."
+                ),
+            }
+        )
+    return result
+
+
+@mcp.tool()
+async def search_indicators(
     query: str, source_ids: list[str] | None = None, limit: int = 10
 ) -> list[dict]:
     """Search the local indicator metadata index before retrieving observations."""
-    return [
+    results = [
         item.model_dump()
         for item in search_seed_indicators(query=query, source_ids=source_ids, limit=limit)
     ]
+    if not source_ids or "who_gho" in source_ids:
+        who_results = await WhoGhoAdapter().search_indicators(query=query, limit=limit)
+        results.extend(item.model_dump() for item in who_results)
+    return results[: max(1, min(limit, 50))]
 
 
 @mcp.tool()
@@ -47,6 +77,15 @@ async def get_indicator_metadata(series_ref: str) -> dict:
     if source_id == "world_bank" and series_code:
         metadata = await WorldBankIndicatorsAdapter().get_metadata(series_code)
         return metadata.model_dump()
+    if source_id == "who_gho" and series_code:
+        metadata = await WhoGhoAdapter().get_metadata(series_code)
+        return metadata.model_dump()
+    if source_id == "unicef" and series_code:
+        metadata = await UnicefSdmxAdapter().get_metadata(series_code)
+        registered = next(
+            (item for item in load_registry()[1] if item.series_ref == series_ref), None
+        )
+        return (registered or metadata).model_dump()
     return indicator_by_ref(series_ref).model_dump()
 
 
@@ -60,13 +99,20 @@ async def get_observations(
 ) -> dict:
     """Retrieve official observations while retaining metadata, citations and warnings."""
     source_id, _, series_code = series_ref.partition(":")
-    if source_id != "world_bank" or not series_code:
+    if not series_code:
+        raise ValueError("series_ref must contain a source and series code separated by ':'.")
+    adapters = {
+        "world_bank": WorldBankIndicatorsAdapter,
+        "who_gho": WhoGhoAdapter,
+        "unicef": UnicefSdmxAdapter,
+    }
+    if source_id not in adapters:
         raise ValueError(
-            "This milestone currently retrieves observations only for world_bank series references."
+            f"Observation retrieval is not active for source '{source_id}'."
         )
     if not country_codes:
         raise ValueError("At least one ISO3 country code is required.")
-    result = await WorldBankIndicatorsAdapter().get_observations(
+    result = await adapters[source_id]().get_observations(
         series_code=series_code,
         country_codes=country_codes,
         start_year=start_year,

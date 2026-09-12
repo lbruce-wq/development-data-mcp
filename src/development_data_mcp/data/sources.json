@@ -24,7 +24,7 @@
       "access_notes": "Public statistical API.",
       "topics": ["children", "women", "nutrition", "wash", "education", "health"],
       "capabilities": ["indicator_metadata", "observations", "disaggregations", "time_series"],
-      "status": "planned"
+      "status": "active"
     },
     {
       "id": "who_gho",
@@ -37,7 +37,7 @@
       "access_notes": "Public OData service.",
       "topics": ["health", "mortality", "disease", "health_services"],
       "capabilities": ["indicator_metadata", "observations", "dimensions", "time_series"],
-      "status": "planned"
+      "status": "active"
     },
     {
       "id": "faostat",
@@ -54,6 +54,28 @@
     }
   ],
   "seed_indicators": [
+    {
+      "series_ref": "unicef:DM/DM_POP_TOT",
+      "source_id": "unicef",
+      "series_code": "DM/DM_POP_TOT",
+      "name": "Total population",
+      "description": "Total population estimates and projections published through UNICEF's Demography dataflow.",
+      "unit": "persons (provider multiplier applies)",
+      "topics": ["population", "demography", "children"],
+      "available_dimensions": ["country", "year", "residence", "sex", "age"],
+      "source_url": "https://sdmx.data.unicef.org/databrowser/"
+    },
+    {
+      "series_ref": "who_gho:WHOSIS_000001",
+      "source_id": "who_gho",
+      "series_code": "WHOSIS_000001",
+      "name": "Life expectancy at birth (years)",
+      "description": "Average number of years a newborn could expect to live under current mortality patterns.",
+      "unit": "years",
+      "topics": ["health", "mortality", "life expectancy"],
+      "available_dimensions": ["country", "year", "sex"],
+      "source_url": "https://www.who.int/data/gho/data/indicators/indicator-details/GHO/WHOSIS_000001"
+    },
     {
       "series_ref": "world_bank:SP.POP.TOTL",
       "source_id": "world_bank",
@@ -100,4 +122,3 @@
     }
   ]
 }
-

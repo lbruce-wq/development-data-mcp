@@ -45,6 +45,9 @@ class Observation(BaseModel):
     time_period: str
     frequency: str = "annual"
     value: float | int | None
+    value_display: str | None = None
+    lower_bound: float | None = None
+    upper_bound: float | None = None
     unit: str | None = None
     scale_factor: float = 1
     dimensions: dict[str, str] = Field(default_factory=dict)

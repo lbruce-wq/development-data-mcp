@@ -11,7 +11,8 @@ The repository contains a working vertical slice:
 - remote-capable MCP server using Streamable HTTP, with stdio support for local clients;
 - source registry describing APIs, authentication and capabilities;
 - normalized indicator and observation schemas;
-- World Bank Indicators adapter;
+- live World Bank Indicators, WHO GHO and UNICEF SDMX adapters;
+- on-demand FAOSTAT authentication with no background token refresh;
 - tools to list sources, search a seed indicator catalogue, inspect metadata and retrieve observations;
 - unit tests for normalization and source behaviour.
 
@@ -20,6 +21,7 @@ This is an early prototype, not a production statistical service.
 ## MCP tools
 
 - `list_sources(topic=None)`
+- `get_source_setup(source_id)`
 - `search_indicators(query, source_ids=None, limit=10)`
 - `get_indicator_metadata(series_ref)`
 - `get_observations(series_ref, country_codes, start_year=None, end_year=None, latest_only=False)`
@@ -65,10 +67,9 @@ Only metadata and modest request caches should be stored locally at first. Obser
 
 ## Planned source sequence
 
-1. World Bank Indicators and Data360
-2. UNICEF or ILOSTAT through a reusable SDMX adapter
-3. WHO GHO through OData
-4. FAOSTAT with on-demand authentication or approved bulk-data access
+1. World Bank Indicators, WHO GHO and UNICEF SDMX (working vertical slices)
+2. FAOSTAT observations using the completed on-demand authentication layer
+3. Expand the reusable SDMX layer to ILOSTAT and additional UNICEF dataflows
 5. UNSD SDG, UN Population and DHS
 6. UNESCO, IMF, OECD and ADB
 7. Optional humanitarian, trade, microdata-catalogue and geospatial packs
@@ -85,4 +86,3 @@ Only metadata and modest request caches should be stored locally at first. Obser
 ## Licence
 
 Apache-2.0. Upstream data remain subject to each publisher's terms, licences and attribution requirements.
-
