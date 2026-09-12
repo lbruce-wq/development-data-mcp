@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "development-data-mcp"
+version = "0.1.0"
+description = "A provenance-first MCP gateway for official international development statistics"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+authors = [{ name = "Impact Engines" }]
+dependencies = [
+  "httpx>=0.27,<1",
+  "mcp>=1.12,<2",
+  "pydantic>=2.7,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<9",
+  "pytest-asyncio>=0.23,<1",
+  "respx>=0.21,<1",
+  "ruff>=0.6,<1",
+]
+
+[project.scripts]
+development-data-mcp = "development_data_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/development_data_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+

@@ -1,0 +1,103 @@
+{
+  "sources": [
+    {
+      "id": "world_bank",
+      "name": "World Bank Indicators",
+      "provider": "World Bank",
+      "interface": "REST v2",
+      "base_url": "https://api.worldbank.org/v2",
+      "documentation_url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api-documentation",
+      "auth_type": "none",
+      "access_notes": "Public API; no API key required.",
+      "topics": ["economy", "poverty", "population", "education", "health", "gender", "climate"],
+      "capabilities": ["indicator_metadata", "observations", "countries", "time_series"],
+      "status": "active"
+    },
+    {
+      "id": "unicef",
+      "name": "UNICEF Data Warehouse",
+      "provider": "UNICEF",
+      "interface": "SDMX REST",
+      "base_url": "https://sdmx.data.unicef.org/ws/public/sdmxapi/rest",
+      "documentation_url": "https://data.unicef.org/sdmx-api-documentation/",
+      "auth_type": "none",
+      "access_notes": "Public statistical API.",
+      "topics": ["children", "women", "nutrition", "wash", "education", "health"],
+      "capabilities": ["indicator_metadata", "observations", "disaggregations", "time_series"],
+      "status": "planned"
+    },
+    {
+      "id": "who_gho",
+      "name": "WHO Global Health Observatory",
+      "provider": "World Health Organization",
+      "interface": "OData",
+      "base_url": "https://ghoapi.azureedge.net/api",
+      "documentation_url": "https://www.who.int/data/gho/info/gho-odata-api",
+      "auth_type": "none",
+      "access_notes": "Public OData service.",
+      "topics": ["health", "mortality", "disease", "health_services"],
+      "capabilities": ["indicator_metadata", "observations", "dimensions", "time_series"],
+      "status": "planned"
+    },
+    {
+      "id": "faostat",
+      "name": "FAOSTAT",
+      "provider": "Food and Agriculture Organization of the United Nations",
+      "interface": "REST / developer portal",
+      "base_url": "https://de-public-statsuite.fao.org",
+      "documentation_url": "https://www.fao.org/faostat/en/",
+      "auth_type": "service_key",
+      "access_notes": "Free data; the current API workflow may require an account and short-lived bearer token. Authentication will be performed on demand or replaced by approved bulk access.",
+      "topics": ["agriculture", "food", "prices", "trade", "land", "emissions"],
+      "capabilities": ["indicator_metadata", "observations", "dimensions", "bulk_download"],
+      "status": "planned"
+    }
+  ],
+  "seed_indicators": [
+    {
+      "series_ref": "world_bank:SP.POP.TOTL",
+      "source_id": "world_bank",
+      "series_code": "SP.POP.TOTL",
+      "name": "Population, total",
+      "description": "Total population based on the de facto definition of population.",
+      "unit": "people",
+      "topics": ["population", "demography"],
+      "available_dimensions": ["country", "year"],
+      "source_url": "https://data.worldbank.org/indicator/SP.POP.TOTL"
+    },
+    {
+      "series_ref": "world_bank:NY.GDP.PCAP.CD",
+      "source_id": "world_bank",
+      "series_code": "NY.GDP.PCAP.CD",
+      "name": "GDP per capita (current US$)",
+      "description": "Gross domestic product divided by midyear population, in current United States dollars.",
+      "unit": "current US$",
+      "topics": ["economy", "gdp", "income"],
+      "available_dimensions": ["country", "year"],
+      "source_url": "https://data.worldbank.org/indicator/NY.GDP.PCAP.CD"
+    },
+    {
+      "series_ref": "world_bank:SH.STA.STNT.ZS",
+      "source_id": "world_bank",
+      "series_code": "SH.STA.STNT.ZS",
+      "name": "Prevalence of stunting, height for age (% of children under 5)",
+      "description": "Percentage of children under age 5 whose height for age is below minus two standard deviations from the reference median.",
+      "unit": "% of children under 5",
+      "topics": ["nutrition", "children", "health", "stunting"],
+      "available_dimensions": ["country", "year"],
+      "source_url": "https://data.worldbank.org/indicator/SH.STA.STNT.ZS"
+    },
+    {
+      "series_ref": "world_bank:SL.UEM.1524.ZS",
+      "source_id": "world_bank",
+      "series_code": "SL.UEM.1524.ZS",
+      "name": "Unemployment, youth total (% of total labor force ages 15-24)",
+      "description": "Share of the labour force ages 15-24 without work but available for and seeking employment.",
+      "unit": "% of youth labour force",
+      "topics": ["labour", "youth", "unemployment"],
+      "available_dimensions": ["country", "year"],
+      "source_url": "https://data.worldbank.org/indicator/SL.UEM.1524.ZS"
+    }
+  ]
+}
+

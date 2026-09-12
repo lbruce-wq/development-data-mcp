@@ -1,0 +1,88 @@
+# Development Data MCP
+
+A provenance-first Model Context Protocol gateway for official international-development statistics.
+
+The project aims to let AI agents discover and query authoritative indicators across institutions such as the World Bank, UN agencies, FAO, WHO, UNICEF, ILO and the DHS Program through one consistent interface. It preserves definitions, units, dimensions, source codes and citations rather than returning uncited prose.
+
+## Current milestone
+
+The repository contains a working vertical slice:
+
+- remote-capable MCP server using Streamable HTTP, with stdio support for local clients;
+- source registry describing APIs, authentication and capabilities;
+- normalized indicator and observation schemas;
+- World Bank Indicators adapter;
+- tools to list sources, search a seed indicator catalogue, inspect metadata and retrieve observations;
+- unit tests for normalization and source behaviour.
+
+This is an early prototype, not a production statistical service.
+
+## MCP tools
+
+- `list_sources(topic=None)`
+- `search_indicators(query, source_ids=None, limit=10)`
+- `get_indicator_metadata(series_ref)`
+- `get_observations(series_ref, country_codes, start_year=None, end_year=None, latest_only=False)`
+
+Series references use the form `source_id:series_code`, for example `world_bank:SP.POP.TOTL`.
+
+## Local development
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest
+development-data-mcp
+```
+
+The default transport is `stdio`. To run a hosted-style HTTP endpoint:
+
+```powershell
+$env:MCP_TRANSPORT = "streamable-http"
+$env:MCP_HOST = "127.0.0.1"
+$env:MCP_PORT = "8000"
+development-data-mcp
+```
+
+The MCP endpoint is then exposed at `/mcp`. Production deployment must add HTTPS, authentication, rate limiting and audit logging at the application or gateway layer.
+
+## Architecture
+
+```text
+AI client
+   |
+Remote MCP gateway
+   |
+Metadata registry and source router
+   |
+Provider adapters (REST / SDMX / OData / specialist)
+   |
+Official publisher APIs
+```
+
+Only metadata and modest request caches should be stored locally at first. Observations are retrieved from official sources and returned in a common envelope while preserving the original source identifiers.
+
+## Planned source sequence
+
+1. World Bank Indicators and Data360
+2. UNICEF or ILOSTAT through a reusable SDMX adapter
+3. WHO GHO through OData
+4. FAOSTAT with on-demand authentication or approved bulk-data access
+5. UNSD SDG, UN Population and DHS
+6. UNESCO, IMF, OECD and ADB
+7. Optional humanitarian, trade, microdata-catalogue and geospatial packs
+
+## Safety and statistical integrity
+
+- Values are never invented or inferred by the MCP.
+- Similar indicators are not silently merged.
+- Provider codes and canonical URLs are retained.
+- Observed, survey-estimated, modelled and projected values must be labelled when metadata permits.
+- Microdata catalogue discovery does not imply permission to download restricted files.
+- Large results should be exported rather than placed directly in model context.
+
+## Licence
+
+Apache-2.0. Upstream data remain subject to each publisher's terms, licences and attribution requirements.
+
