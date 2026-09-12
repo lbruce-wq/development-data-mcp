@@ -25,6 +25,8 @@ This is an early prototype, not a production statistical service.
 - `search_indicators(query, source_ids=None, limit=10)`
 - `get_indicator_metadata(series_ref)`
 - `get_observations(series_ref, country_codes, start_year=None, end_year=None, latest_only=False)`
+- `compare_observations(series_refs, country_codes, ...)`
+- `find_microdata(query, country=None)`
 
 Series references use the form `source_id:series_code`, for example `world_bank:SP.POP.TOTL`.
 

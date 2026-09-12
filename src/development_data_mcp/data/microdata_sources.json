@@ -1,0 +1,36 @@
+{
+  "catalogues": [
+    {
+      "id": "world_bank_microdata",
+      "name": "World Bank Microdata Library",
+      "description": "Catalogue of household, enterprise, agricultural and other surveys with study metadata and varying access conditions.",
+      "topics": ["poverty", "household surveys", "agriculture", "labour", "enterprise"],
+      "catalogue_url": "https://microdata.worldbank.org/",
+      "access_note": "Catalogue records are public; individual datasets may be direct access, licensed, or require an application."
+    },
+    {
+      "id": "dhs",
+      "name": "The DHS Program Data",
+      "description": "Demographic and Health Survey household and individual microdata for health, fertility, nutrition and population research.",
+      "topics": ["health", "population", "fertility", "nutrition", "women", "children", "household surveys"],
+      "catalogue_url": "https://dhsprogram.com/data/available-datasets.cfm",
+      "access_note": "Registration and project approval are commonly required; geographic coordinates have additional controls."
+    },
+    {
+      "id": "mics",
+      "name": "UNICEF Multiple Indicator Cluster Surveys",
+      "description": "Household survey microdata focused on women and children, including health, nutrition, education, protection and WASH.",
+      "topics": ["children", "women", "nutrition", "education", "wash", "health", "household surveys"],
+      "catalogue_url": "https://mics.unicef.org/surveys",
+      "access_note": "Survey listings are public; access and registration conditions vary by survey and release."
+    },
+    {
+      "id": "ipums_international",
+      "name": "IPUMS International",
+      "description": "Harmonised census microdata samples for population and housing research across many countries.",
+      "topics": ["census", "population", "housing", "migration", "education", "employment"],
+      "catalogue_url": "https://international.ipums.org/international/",
+      "access_note": "Researcher registration and an approved project description are required."
+    }
+  ]
+}

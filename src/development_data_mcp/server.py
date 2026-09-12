@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 
 from mcp.server.fastmcp import FastMCP
@@ -9,7 +10,12 @@ from .adapters.faostat_auth import FaostatTokenProvider
 from .adapters.unicef import UnicefSdmxAdapter
 from .adapters.who_gho import WhoGhoAdapter
 from .adapters.world_bank import WorldBankIndicatorsAdapter
-from .registry import indicator_by_ref, load_registry, search_seed_indicators
+from .registry import (
+    indicator_by_ref,
+    load_registry,
+    search_microdata_catalogues,
+    search_seed_indicators,
+)
 
 mcp = FastMCP(
     "Development Data MCP",
@@ -54,6 +60,12 @@ def get_source_setup(source_id: str) -> dict:
             }
         )
     return result
+
+
+@mcp.tool()
+def find_microdata(query: str, country: str | None = None) -> list[dict]:
+    """Find relevant public microdata catalogues and state their access conditions."""
+    return search_microdata_catalogues(query=query, country=country)
 
 
 @mcp.tool()
@@ -131,6 +143,51 @@ async def get_observations(
         latest_only=latest_only,
     )
     return result.model_dump()
+
+
+@mcp.tool()
+async def compare_observations(
+    series_refs: list[str],
+    country_codes: list[str],
+    start_year: int | None = None,
+    end_year: int | None = None,
+    latest_only: bool = False,
+) -> dict:
+    """Retrieve series side by side and flag obvious metadata differences without merging them."""
+    if len(series_refs) < 2 or len(series_refs) > 5:
+        raise ValueError("Provide between two and five series_refs.")
+    results = await asyncio.gather(
+        *(
+            get_observations(
+                series_ref=series_ref,
+                country_codes=country_codes,
+                start_year=start_year,
+                end_year=end_year,
+                latest_only=latest_only,
+            )
+            for series_ref in series_refs
+        )
+    )
+    units = {result["metadata"].get("unit") for result in results}
+    definitions = {result["metadata"].get("description") for result in results}
+    observation_units = {
+        row.get("unit") for result in results for row in result["observations"] if row.get("unit")
+    }
+    scale_factors = {
+        row.get("scale_factor") for result in results for row in result["observations"]
+    }
+    warnings = [
+        "Series are returned separately. Similar names do not establish statistical comparability."
+    ]
+    if len(units) > 1 or len(observation_units) > 1:
+        warnings.append("Units differ across the requested series.")
+    if len(scale_factors) > 1:
+        warnings.append(
+            "Provider multipliers differ; compare normalized_value rather than the raw value field."
+        )
+    if len(definitions) > 1:
+        warnings.append("Definitions or methodological descriptions differ across the series.")
+    return {"series": results, "comparability_warnings": warnings}
 
 
 def main() -> None:

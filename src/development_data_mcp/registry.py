@@ -50,3 +50,24 @@ def search_seed_indicators(
     ranked = sorted(candidates, key=lambda item: (-score(item)[0], score(item)[1]))
     return [item for item in ranked if score(item)[0] > 0][: max(1, min(limit, 50))]
 
+
+@lru_cache(maxsize=1)
+def load_microdata_catalogues() -> list[dict]:
+    path = files("development_data_mcp.data").joinpath("microdata_sources.json")
+    return json.loads(path.read_text(encoding="utf-8"))["catalogues"]
+
+
+def search_microdata_catalogues(query: str, country: str | None = None) -> list[dict]:
+    terms = [term.casefold() for term in query.split() if term.strip()]
+    results = []
+    for catalogue in load_microdata_catalogues():
+        text = " ".join(
+            [catalogue["name"], catalogue["description"], " ".join(catalogue["topics"])]
+        ).casefold()
+        score = sum(term in text for term in terms)
+        if score:
+            item = dict(catalogue)
+            item["relevance_score"] = score
+            item["country_query_hint"] = country
+            results.append(item)
+    return sorted(results, key=lambda item: (-item["relevance_score"], item["name"]))

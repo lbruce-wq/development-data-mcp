@@ -43,6 +43,7 @@ UGA,DM_POP_TOT,_T,_T,_T,UN WPP,PS,3,https://population.un.org/wpp/,2025,51384.89
     observation = result.observations[0]
     assert observation.value == 51384.894
     assert observation.scale_factor == 1000
+    assert observation.normalized_value == 51384894
     assert observation.estimate_type == "projected"
     assert observation.canonical_url == "https://population.un.org/wpp/"
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 
 class SourceDefinition(BaseModel):
@@ -62,6 +62,14 @@ class Observation(BaseModel):
     canonical_url: str
     citation: str
     original: dict[str, Any] | None = None
+
+    @computed_field
+    @property
+    def normalized_value(self) -> float | int | None:
+        """Numeric value after applying the provider's published multiplier."""
+        if self.value is None:
+            return None
+        return self.value * self.scale_factor
 
 
 class ObservationResult(BaseModel):
