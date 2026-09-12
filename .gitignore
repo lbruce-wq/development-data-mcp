@@ -4,9 +4,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .venv/
+node_modules/
+.wrangler/
 venv/
 .env
 dist/
 build/
 *.egg-info/
-

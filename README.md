@@ -60,6 +60,21 @@ development-data-mcp
 
 The MCP endpoint is then exposed at `/mcp`. Production deployment must add HTTPS, authentication, rate limiting and audit logging at the application or gateway layer.
 
+## Cloudflare deployment
+
+The repository includes a Cloudflare Worker and Container configuration. It
+routes public HTTPS requests to the same tested Python image; the MCP endpoint
+remains `/mcp`. A production deployment should initially use its isolated
+`workers.dev` hostname, then attach a custom domain after client verification.
+
+```powershell
+npm install
+npm run deploy
+```
+
+Cloudflare Containers require a Workers paid plan. FAOSTAT credentials, when
+configured, must be stored with Wrangler secrets rather than committed.
+
 ## Architecture
 
 ```text
