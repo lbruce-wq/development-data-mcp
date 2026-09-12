@@ -28,6 +28,32 @@ mcp = FastMCP(
     port=int(os.getenv("MCP_PORT", "8000")),
 )
 
+MAX_COUNTRIES_PER_QUERY = 25
+MIN_YEAR = 1800
+MAX_YEAR = 2200
+
+
+def validate_observation_query(
+    country_codes: list[str], start_year: int | None, end_year: int | None
+) -> list[str]:
+    """Validate and normalize the common query envelope before contacting providers."""
+    if not country_codes:
+        raise ValueError("At least one ISO3 country code is required.")
+    if len(country_codes) > MAX_COUNTRIES_PER_QUERY:
+        raise ValueError(f"A query may contain at most {MAX_COUNTRIES_PER_QUERY} countries.")
+    normalized = [code.strip().upper() for code in country_codes]
+    invalid = [code for code in normalized if len(code) != 3 or not code.isalpha()]
+    if invalid:
+        raise ValueError("Country codes must be three-letter ISO3 codes: " + ", ".join(invalid))
+    if len(set(normalized)) != len(normalized):
+        raise ValueError("Duplicate country codes are not allowed.")
+    for label, year in (("start_year", start_year), ("end_year", end_year)):
+        if year is not None and not MIN_YEAR <= year <= MAX_YEAR:
+            raise ValueError(f"{label} must be between {MIN_YEAR} and {MAX_YEAR}.")
+    if start_year is not None and end_year is not None and start_year > end_year:
+        raise ValueError("start_year cannot be later than end_year.")
+    return normalized
+
 
 @mcp.tool()
 def list_sources(topic: str | None = None) -> list[dict]:
@@ -133,8 +159,7 @@ async def get_observations(
         raise ValueError(
             f"Observation retrieval is not active for source '{source_id}'."
         )
-    if not country_codes:
-        raise ValueError("At least one ISO3 country code is required.")
+    country_codes = validate_observation_query(country_codes, start_year, end_year)
     result = await adapters[source_id]().get_observations(
         series_code=series_code,
         country_codes=country_codes,
