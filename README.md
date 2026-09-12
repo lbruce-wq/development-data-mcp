@@ -38,6 +38,15 @@ pytest
 development-data-mcp
 ```
 
+Run the live-source smoke benchmark with:
+
+```powershell
+python -m benchmarks.run
+```
+
+The FAOSTAT check is skipped until `FAOSTAT_USER` and `FAOSTAT_PASSWORD` are
+configured; all public-source checks run without credentials.
+
 The default transport is `stdio`. To run a hosted-style HTTP endpoint:
 
 ```powershell

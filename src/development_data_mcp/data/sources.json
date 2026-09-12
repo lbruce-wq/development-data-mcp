@@ -50,10 +50,21 @@
       "access_notes": "Free data; the current API workflow may require an account and short-lived bearer token. Authentication will be performed on demand or replaced by approved bulk access.",
       "topics": ["agriculture", "food", "prices", "trade", "land", "emissions"],
       "capabilities": ["indicator_metadata", "observations", "dimensions", "bulk_download"],
-      "status": "planned"
+      "status": "experimental"
     }
   ],
   "seed_indicators": [
+    {
+      "series_ref": "faostat:QCL/56/5510",
+      "source_id": "faostat",
+      "series_code": "QCL/56/5510",
+      "name": "Maize production quantity",
+      "description": "Production quantity of maize in FAOSTAT's Crops and livestock products domain.",
+      "unit": "tonnes",
+      "topics": ["agriculture", "crops", "maize", "production"],
+      "available_dimensions": ["area", "item", "element", "year"],
+      "source_url": "https://www.fao.org/faostat/en/#data/QCL"
+    },
     {
       "series_ref": "unicef:DM/DM_POP_TOT",
       "source_id": "unicef",

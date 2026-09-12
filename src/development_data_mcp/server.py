@@ -4,6 +4,7 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
+from .adapters.faostat import FaostatAdapter
 from .adapters.faostat_auth import FaostatTokenProvider
 from .adapters.unicef import UnicefSdmxAdapter
 from .adapters.who_gho import WhoGhoAdapter
@@ -67,6 +68,9 @@ async def search_indicators(
     if not source_ids or "who_gho" in source_ids:
         who_results = await WhoGhoAdapter().search_indicators(query=query, limit=limit)
         results.extend(item.model_dump() for item in who_results)
+    if not source_ids or "unicef" in source_ids:
+        unicef_results = await UnicefSdmxAdapter().search_indicators(query=query, limit=limit)
+        results.extend(item.model_dump() for item in unicef_results)
     return results[: max(1, min(limit, 50))]
 
 
@@ -82,6 +86,12 @@ async def get_indicator_metadata(series_ref: str) -> dict:
         return metadata.model_dump()
     if source_id == "unicef" and series_code:
         metadata = await UnicefSdmxAdapter().get_metadata(series_code)
+        registered = next(
+            (item for item in load_registry()[1] if item.series_ref == series_ref), None
+        )
+        return (registered or metadata).model_dump()
+    if source_id == "faostat" and series_code:
+        metadata = await FaostatAdapter().get_metadata(series_code)
         registered = next(
             (item for item in load_registry()[1] if item.series_ref == series_ref), None
         )
@@ -105,6 +115,7 @@ async def get_observations(
         "world_bank": WorldBankIndicatorsAdapter,
         "who_gho": WhoGhoAdapter,
         "unicef": UnicefSdmxAdapter,
+        "faostat": FaostatAdapter,
     }
     if source_id not in adapters:
         raise ValueError(

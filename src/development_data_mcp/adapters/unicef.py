@@ -16,6 +16,70 @@ class UnicefSdmxAdapter:
 
     def __init__(self, client: httpx.AsyncClient | None = None) -> None:
         self._client = client
+        self._dimension_cache: dict[str, list[str]] = {}
+
+    async def _get_json(self, path: str, params: dict[str, str] | None = None) -> dict:
+        owns_client = self._client is None
+        client = self._client or httpx.AsyncClient(timeout=90)
+        try:
+            response = await client.get(f"{self.base_url}/{path}", params=params)
+            response.raise_for_status()
+            return response.json()
+        finally:
+            if owns_client:
+                await client.aclose()
+
+    async def get_dimensions(self, flow: str) -> list[str]:
+        if flow in self._dimension_cache:
+            return self._dimension_cache[flow]
+        payload = await self._get_json(
+            f"dataflow/UNICEF/{flow}/latest",
+            {"format": "sdmx-json", "references": "all"},
+        )
+        structures = payload.get("data", {}).get("dataStructures", [])
+        if not structures:
+            raise ValueError(f"UNICEF dataflow not found: {flow}")
+        dimensions = structures[0]["dataStructureComponents"]["dimensionList"]["dimensions"]
+        ordered = [item["id"] for item in sorted(dimensions, key=lambda item: item["position"])]
+        self._dimension_cache[flow] = ordered
+        return ordered
+
+    async def search_indicators(self, query: str, limit: int = 10) -> list[IndicatorMetadata]:
+        payload = await self._get_json(
+            "codelist/UNICEF/CL_UNICEF_INDICATOR/latest", {"format": "sdmx-json"}
+        )
+        codelists = payload.get("data", {}).get("codelists", [])
+        codes = codelists[0].get("codes", []) if codelists else []
+        terms = [term.casefold() for term in query.split() if term.strip()]
+
+        def score(item: dict) -> int:
+            text = f"{item.get('name', '')} {item.get('description', '')}".casefold()
+            return sum(term in text for term in terms)
+
+        matches = sorted(
+            (item for item in codes if score(item)),
+            key=lambda item: (-score(item), item.get("name", "")),
+        )[: max(1, min(limit, 50))]
+        results = []
+        for item in matches:
+            # UNICEF's parent topic usually matches the corresponding dataflow ID
+            # (for example NUTRITION). The reference is validated when queried.
+            flow = item.get("parent") or "UNKNOWN"
+            code = item["id"]
+            results.append(
+                IndicatorMetadata(
+                    series_ref=f"{self.source_id}:{flow}/{code}",
+                    source_id=self.source_id,
+                    series_code=f"{flow}/{code}",
+                    name=item.get("name") or code,
+                    description=item.get("description") or item.get("name"),
+                    topics=[flow.casefold()],
+                    available_dimensions=[],
+                    source_url="https://sdmx.data.unicef.org/databrowser/",
+                    source_organization="UNICEF",
+                )
+            )
+        return results
 
     @staticmethod
     def split_series_code(series_code: str) -> tuple[str, str]:
@@ -35,7 +99,7 @@ class UnicefSdmxAdapter:
             series_code=series_code,
             name=indicator.replace("_", " ").title(),
             description=f"UNICEF indicator {indicator} in the {flow} dataflow.",
-            available_dimensions=["country", "year", "residence", "sex", "age"],
+            available_dimensions=[item.casefold() for item in await self.get_dimensions(flow)],
             source_url="https://data.unicef.org/resources/resource-type/datasets/",
             source_organization="UNICEF",
         )
@@ -51,7 +115,12 @@ class UnicefSdmxAdapter:
         flow, indicator = self.split_series_code(series_code)
         metadata = await self.get_metadata(series_code)
         country_key = "+".join(code.upper() for code in country_codes)
-        key = f"{country_key}.{indicator}._T._T._T"
+        dimensions = await self.get_dimensions(flow)
+        selections = {
+            "REF_AREA": country_key,
+            "INDICATOR": indicator,
+        }
+        key = ".".join(selections.get(dimension, "_T") for dimension in dimensions)
         params: dict[str, str] = {"format": "csvfile"}
         if start_year is not None:
             params["startPeriod"] = str(start_year)
@@ -90,13 +159,10 @@ class UnicefSdmxAdapter:
                 scale_factor = 1
             status = row.get("OBS_STATUS", "")
             estimate_type = "projected" if status in {"PRED", "E"} else "unknown"
-            dimensions = {
+            row_dimensions = {
                 name.lower(): code
-                for name, code in (
-                    ("RESIDENCE", row.get("RESIDENCE")),
-                    ("SEX", row.get("SEX")),
-                    ("AGE", row.get("AGE")),
-                )
+                for name, code in row.items()
+                if name in dimensions and name not in {"REF_AREA", "INDICATOR"}
                 if code and code != "_T"
             }
             country = row.get("REF_AREA", "")
@@ -116,7 +182,7 @@ class UnicefSdmxAdapter:
                     value_display=raw_value or None,
                     unit=row.get("UNIT_MEASURE") or None,
                     scale_factor=scale_factor,
-                    dimensions=dimensions,
+                    dimensions=row_dimensions,
                     estimate_type=estimate_type,
                     status_flags=[status] if status else [],
                     canonical_url=source_link,
