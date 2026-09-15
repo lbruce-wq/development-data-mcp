@@ -18,6 +18,12 @@ class SourceDefinition(BaseModel):
     topics: list[str] = Field(default_factory=list)
     capabilities: list[str] = Field(default_factory=list)
     status: Literal["active", "planned", "experimental"] = "planned"
+    index_health: Literal["live", "limited", "token_required", "not_applicable", "planned"] = (
+        "planned"
+    )
+    observation_health: Literal[
+        "live_tested", "available", "token_required", "not_applicable", "planned"
+    ] = "planned"
 
 
 class IndicatorMetadata(BaseModel):
@@ -27,6 +33,7 @@ class IndicatorMetadata(BaseModel):
     name: str
     description: str | None = None
     unit: str | None = None
+    source_unit: str | None = None
     topics: list[str] = Field(default_factory=list)
     available_dimensions: list[str] = Field(default_factory=list)
     source_url: str
@@ -77,3 +84,75 @@ class ObservationResult(BaseModel):
     observations: list[Observation]
     warnings: list[str] = Field(default_factory=list)
     query: dict[str, Any] = Field(default_factory=dict)
+
+
+class IndicatorSearchResult(IndicatorMetadata):
+    match_score: float
+    match_reason: list[str] = Field(default_factory=list)
+    frequency: Literal["annual", "quarterly", "monthly", "other", "unknown"] = "unknown"
+    retrievable: bool = True
+    retrieval_health: Literal[
+        "live_tested", "available", "token_required", "metadata_only", "unknown"
+    ] = "available"
+
+
+class SourceError(BaseModel):
+    source_id: str
+    series_ref: str | None = None
+    error_code: str
+    retryable: bool = False
+    message: str
+    suggested_action: str | None = None
+
+
+class SourceListResponse(BaseModel):
+    sources: list[SourceDefinition]
+    total: int
+    warnings: list[str] = Field(default_factory=list)
+
+
+class SearchResponse(BaseModel):
+    results: list[IndicatorSearchResult]
+    total: int
+    failed_sources: list[SourceError] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    cache_hit: bool = False
+    cached_at: str | None = None
+
+
+class ResolvedGeography(BaseModel):
+    input: str
+    iso3: str
+    name: str
+
+
+class UnresolvedGeography(BaseModel):
+    input: str
+    error_code: Literal["UNKNOWN_GEOGRAPHY"] = "UNKNOWN_GEOGRAPHY"
+    message: str
+
+
+class GeographyResolutionResponse(BaseModel):
+    resolved: list[ResolvedGeography] = Field(default_factory=list)
+    unresolved: list[UnresolvedGeography] = Field(default_factory=list)
+
+
+class SourceSetupResponse(BaseModel):
+    source: SourceDefinition
+    server_configured: bool | None = None
+    registration_url: str | None = None
+    operator_environment_variables: list[str] = Field(default_factory=list)
+    credential_policy: str | None = None
+
+
+class ComparisonResult(BaseModel):
+    series: list[ObservationResult]
+    source_errors: list[SourceError] = Field(default_factory=list)
+    comparability_warnings: list[str] = Field(default_factory=list)
+
+
+class CataloguePage(BaseModel):
+    items: list[dict[str, Any]]
+    total: int
+    cursor: int = 0
+    next_cursor: int | None = None

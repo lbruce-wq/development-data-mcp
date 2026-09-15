@@ -4,11 +4,12 @@
   "main": "cloudflare/index.ts",
   "compatibility_date": "2026-09-12",
   "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
   "containers": [
     {
       "class_name": "DevelopmentDataContainer",
       "image": "./Dockerfile",
-      "max_instances": 1,
+      "max_instances": 5,
       "instance_type": "lite"
     }
   ],

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "development-data-mcp"
-version = "0.1.0"
+version = "0.4.0"
 description = "A provenance-first MCP gateway for official international development statistics"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -14,6 +14,7 @@ dependencies = [
   "httpx>=0.27,<1",
   "mcp>=1.12,<2",
   "pydantic>=2.7,<3",
+  "pycountry>=24,<25",
 ]
 
 [project.optional-dependencies]
@@ -37,4 +38,3 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-

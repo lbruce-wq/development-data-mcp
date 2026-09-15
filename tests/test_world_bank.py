@@ -54,4 +54,3 @@ async def test_world_bank_observations_are_normalized() -> None:
     assert observation.geo_iso3 == "UGA"
     assert observation.value == 48582334
     assert "World Bank" in observation.citation
-

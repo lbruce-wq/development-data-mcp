@@ -1,2 +1,1 @@
 """Packaged source registry data."""
-

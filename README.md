@@ -1,6 +1,6 @@
-# Development Data MCP
+# Development Indicators MCP
 
-A provenance-first Model Context Protocol gateway for official international-development statistics.
+A provenance-first Model Context Protocol gateway for official international-development indicators.
 
 The project aims to let AI agents discover and query authoritative indicators across institutions such as the World Bank, UN agencies, FAO, WHO, UNICEF, ILO and the DHS Program through one consistent interface. It preserves definitions, units, dimensions, source codes and citations rather than returning uncited prose.
 
@@ -11,9 +11,16 @@ The repository contains a working vertical slice:
 - remote-capable MCP server using Streamable HTTP, with stdio support for local clients;
 - source registry describing APIs, authentication and capabilities;
 - normalized indicator and observation schemas;
-- live World Bank Indicators, WHO GHO and UNICEF SDMX adapters;
+- live World Bank, WHO GHO, UNICEF, FAOSTAT, ILOSTAT, IMF, UNSD SDG,
+  UNESCO UIS, OECD and ADB adapters;
 - on-demand FAOSTAT authentication with no background token refresh;
-- tools to list sources, search a seed indicator catalogue, inspect metadata and retrieve observations;
+- dynamic FAOSTAT domain, country, item and element discovery;
+- weighted live catalogue search with aliases, match explanations, retrieval-health signals,
+  bounded provider waits and a 15-minute query cache;
+- partial-failure comparisons, typed errors, native structured outputs and compact responses;
+- partial-success geography resolution with structured unresolved-country errors;
+- normalized ILOSTAT frequency labels and FAOSTAT dimension-ranking evidence;
+- tools to resolve country names, inspect metadata and retrieve observations;
 - unit tests for normalization and source behaviour.
 
 This is an early prototype, not a production statistical service.
@@ -24,11 +31,17 @@ This is an early prototype, not a production statistical service.
 - `get_source_setup(source_id)`
 - `search_indicators(query, source_ids=None, limit=10)`
 - `get_indicator_metadata(series_ref)`
-- `get_observations(series_ref, country_codes, start_year=None, end_year=None, latest_only=False)`
+- `get_observations(series_ref, country_codes, start_year=None, end_year=None, latest_only=False, include_original=False)`
 - `compare_observations(series_refs, country_codes, ...)`
 - `find_microdata(query, country=None)`
+- `faostat_list_domains(limit=50, cursor=0, group_code=None, status=None, include_archived=False)`
+- `faostat_search_dimension(dataset, dimension, query, limit=20, cursor=0)`
+- `resolve_geographies(names_or_codes)`
 
 Series references use the form `source_id:series_code`, for example `world_bank:SP.POP.TOTL`.
+Observation calls accept ISO 3166-1 alpha-3 codes such as `GHA` and `KEN`; use
+`resolve_geographies` when a prompt supplies country names. Mixed batches return both
+`resolved` and `unresolved` entries instead of failing the entire request.
 
 ## Local development
 
@@ -59,6 +72,32 @@ development-data-mcp
 ```
 
 The MCP endpoint is then exposed at `/mcp`. Production deployment must add HTTPS, authentication, rate limiting and audit logging at the application or gateway layer.
+
+## Install in Codex
+
+The hosted alpha uses Streamable HTTP:
+
+```powershell
+codex mcp add development-indicators --url https://development-data-mcp.lbruce-2ff.workers.dev/mcp
+codex mcp list
+```
+
+Restart Codex after adding it, then use `/mcp` to confirm the server and its
+tools are available. The same MCP configuration is shared by the Codex CLI,
+IDE extension and ChatGPT desktop app on the same Codex host.
+
+Equivalent `~/.codex/config.toml` configuration:
+
+```toml
+[mcp_servers.development-indicators]
+url = "https://development-data-mcp.lbruce-2ff.workers.dev/mcp"
+startup_timeout_sec = 30
+tool_timeout_sec = 180
+```
+
+Example test prompt: `Using Development Indicators, find an official maize
+production series from FAOSTAT and retrieve 2020–2023 observations for Uganda
+and Kenya, preserving units, flags and citations.`
 
 ## Cloudflare deployment
 
@@ -93,12 +132,11 @@ Only metadata and modest request caches should be stored locally at first. Obser
 
 ## Planned source sequence
 
-1. World Bank Indicators, WHO GHO and UNICEF SDMX (working vertical slices)
-2. FAOSTAT observations using the completed on-demand authentication layer
-3. Expand the reusable SDMX layer to ILOSTAT and additional UNICEF dataflows
-5. UNSD SDG, UN Population and DHS
-6. UNESCO, IMF, OECD and ADB
-7. Optional humanitarian, trade, microdata-catalogue and geospatial packs
+Active observation connectors: World Bank Indicators, WHO GHO, UNICEF SDMX,
+FAOSTAT, ILOSTAT, IMF DataMapper, UNSD SDG, UNESCO UIS, OECD SDMX and ADB SDMX.
+UN Population indicator discovery is active; its observation endpoint requires
+a portal-issued bearer token. DHS, MICS, IPUMS and World Bank Microdata Library
+remain catalogue-discovery integrations rather than observation APIs.
 
 ## Safety and statistical integrity
 

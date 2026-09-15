@@ -1,20 +1,22 @@
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 from collections.abc import Sequence
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import httpx
 
 from ..models import IndicatorMetadata, Observation, ObservationResult
+from ..relevance import normalize
 from .faostat_auth import FaostatTokenProvider
 
 
 class FaostatAdapter:
     source_id = "faostat"
     base_url = "https://faostatservices.fao.org/api/v1"
-    country_codes: ClassVar[dict[str, str]] = {"KEN": "114", "UGA": "226"}
+    _definition_cache: ClassVar[dict[tuple[str, str], list[dict[str, Any]]]] = {}
 
     def __init__(
         self,
@@ -31,17 +33,94 @@ class FaostatAdapter:
             raise ValueError("FAOSTAT series codes must use DATASET/ITEM/ELEMENT format.")
         return parts[0], parts[1], parts[2]
 
+    @staticmethod
+    def request_element_code(element: str) -> str:
+        """Translate published FAOSTAT 5xxx element codes to API filter codes."""
+        if element.isdigit() and 5000 <= int(element) < 6000:
+            return str(int(element) - 3000)
+        return element
+
+    async def get_domains(self) -> list[dict[str, Any]]:
+        return await self._get_json_data("groupsanddomains")
+
+    async def get_dimension(self, dataset: str, dimension: str) -> list[dict[str, Any]]:
+        key = (dataset.upper(), dimension.casefold())
+        if key not in self._definition_cache:
+            self._definition_cache[key] = await self._get_json_data(
+                f"definitions/domain/{key[0]}/{key[1]}"
+            )
+        return self._definition_cache[key]
+
+    async def search_dimension(
+        self, dataset: str, dimension: str, query: str, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        terms = [term.casefold() for term in query.split() if term.strip()]
+        rows = await self.get_dimension(dataset, dimension)
+        matches: list[tuple[int, list[str], dict[str, Any]]] = []
+        phrase = normalize(query)
+        for row in rows:
+            values = [normalize(str(value)) for value in row.values()]
+            text = " ".join(values)
+            term_hits = sum(term in text for term in terms)
+            score = term_hits
+            reasons = [f"terms:{term_hits}"] if term_hits else []
+            if not terms or score:
+                if phrase in values:
+                    score += 100
+                    reasons.append("exact_value")
+                elif any(value.startswith(phrase) for value in values):
+                    score += 50
+                    reasons.append("value_starts_with_phrase")
+                ranked_row = dict(row)
+                ranked_row["match_score"] = score
+                ranked_row["match_reason"] = reasons
+                matches.append((score, reasons, ranked_row))
+        matches.sort(key=lambda item: (-item[0], str(item[2])))
+        return [row for _, _, row in matches[: max(1, min(limit, 10000))]]
+
+    async def _get_json_data(self, path: str) -> list[dict[str, Any]]:
+        token = await self._tokens.get_token()
+        owns_client = self._client is None
+        client = self._client or httpx.AsyncClient(timeout=90)
+        try:
+            response = await client.get(
+                f"{self.base_url}/en/{path}",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            response.raise_for_status()
+            return response.json().get("data", [])
+        finally:
+            if owns_client:
+                await client.aclose()
+
     async def get_metadata(self, series_code: str) -> IndicatorMetadata:
         dataset, item, element = self.split_series_code(series_code)
+        item_rows, element_rows, domains = await asyncio.gather(
+            self.get_dimension(dataset, "item"),
+            self.get_dimension(dataset, "element"),
+            self.get_domains(),
+        )
+        published_element = (
+            str(int(element) + 3000)
+            if element.isdigit() and 2000 <= int(element) < 3000
+            else element
+        )
+        item_row = next((row for row in item_rows if str(row.get("Item Code")) == item), {})
+        element_row = next(
+            (row for row in element_rows if str(row.get("Element Code")) == published_element), {}
+        )
+        domain_row = next((row for row in domains if row.get("domain_code") == dataset), {})
+        item_name = item_row.get("Item") or f"item {item}"
+        element_name = element_row.get("Element") or f"element {element}"
         return IndicatorMetadata(
             series_ref=f"{self.source_id}:{series_code}",
             source_id=self.source_id,
             series_code=series_code,
-            name=f"FAOSTAT {dataset}: item {item}, element {element}",
-            description=(
-                "A source-qualified FAOSTAT series. Item and element labels are preserved "
-                "in each returned observation."
-            ),
+            name=f"{item_name} — {element_name}",
+            description=item_row.get("Description")
+            or element_row.get("Description")
+            or domain_row.get("domain_name"),
+            unit=element_row.get("Unit"),
             available_dimensions=["area", "item", "element", "year"],
             source_url=f"https://www.fao.org/faostat/en/#data/{dataset}",
             source_organization="Food and Agriculture Organization of the United Nations",
@@ -57,13 +136,19 @@ class FaostatAdapter:
     ) -> ObservationResult:
         dataset, item, element = self.split_series_code(series_code)
         metadata = await self.get_metadata(series_code)
-        unsupported = [code for code in country_codes if code.upper() not in self.country_codes]
+        area_rows = await self.get_dimension(dataset, "area")
+        country_map = {
+            row.get("ISO3 Code", "").upper(): row.get("Country Code", "")
+            for row in area_rows
+            if row.get("ISO3 Code") and row.get("Country Code")
+        }
+        unsupported = [code for code in country_codes if code.upper() not in country_map]
         if unsupported:
             raise ValueError(
                 "FAOSTAT ISO3-to-area resolution is not yet available for: "
                 + ", ".join(unsupported)
             )
-        areas = [self.country_codes[code.upper()] for code in country_codes]
+        areas = [country_map[code.upper()] for code in country_codes]
         if start_year is None and end_year is None:
             raise ValueError("FAOSTAT queries require a start_year or end_year to bound results.")
         first = start_year if start_year is not None else end_year
@@ -72,10 +157,8 @@ class FaostatAdapter:
         token = await self._tokens.get_token()
         params = {
             "area": ",".join(areas),
-            "area_cs": "ISO3",
-            "element": element,
+            "element": self.request_element_code(element),
             "item": item,
-            "item_cs": "FAO",
             "year": ",".join(str(year) for year in years),
             "show_codes": "true",
             "show_unit": "true",
@@ -106,13 +189,15 @@ class FaostatAdapter:
             rows = list(latest.values())
 
         observations = []
+        iso3_by_area = {area: iso3 for iso3, area in country_map.items()}
         for row in rows:
             raw_value = row.get("Value", "")
             try:
                 value = float(raw_value)
             except ValueError:
                 value = None
-            iso3 = row.get("Area Code (ISO3)") or None
+            source_area_code = row.get("Area Code", "")
+            iso3 = row.get("Area Code (ISO3)") or iso3_by_area.get(source_area_code)
             year = row.get("Year", "")
             series_name = f"{row.get('Item', item)} — {row.get('Element', element)}"
             flags = [row["Flag"]] if row.get("Flag") else []
@@ -122,7 +207,7 @@ class FaostatAdapter:
                     dataset=dataset,
                     series_code=series_code,
                     series_name=series_name,
-                    geo_code_source=row.get("Area Code", ""),
+                    geo_code_source=source_area_code,
                     geo_iso3=iso3,
                     geo_name=row.get("Area") or iso3 or "",
                     time_period=year,

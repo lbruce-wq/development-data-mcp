@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import ClassVar
 
 import httpx
 
@@ -11,9 +12,43 @@ class WorldBankIndicatorsAdapter:
     source_id = "world_bank"
     dataset = "World Development Indicators"
     base_url = "https://api.worldbank.org/v2"
+    _catalogue: ClassVar[list[IndicatorMetadata] | None] = None
 
     def __init__(self, client: httpx.AsyncClient | None = None) -> None:
         self._client = client
+
+    async def search_indicators(self, query: str, limit: int = 20) -> list[IndicatorMetadata]:
+        if self._catalogue is None:
+            owns_client = self._client is None
+            client = self._client or httpx.AsyncClient(timeout=90)
+            try:
+                response = await client.get(
+                    f"{self.base_url}/indicator",
+                    params={"format": "json", "per_page": 30000},
+                )
+                response.raise_for_status()
+                payload = response.json()
+                rows = payload[1] if isinstance(payload, list) and len(payload) > 1 else []
+                self.__class__._catalogue = [
+                    IndicatorMetadata(
+                        series_ref=f"{self.source_id}:{row['id']}",
+                        source_id=self.source_id,
+                        series_code=row["id"],
+                        name=row.get("name") or row["id"],
+                        description=row.get("sourceNote") or None,
+                        unit=row.get("unit") or None,
+                        available_dimensions=["country", "year"],
+                        source_url=f"https://data.worldbank.org/indicator/{row['id']}",
+                        source_note=row.get("sourceNote") or None,
+                        source_organization=row.get("sourceOrganization") or None,
+                    )
+                    for row in rows
+                    if row.get("id")
+                ]
+            finally:
+                if owns_client:
+                    await client.aclose()
+        return list(self._catalogue or [])
 
     async def get_metadata(self, series_code: str) -> IndicatorMetadata:
         owns_client = self._client is None
@@ -117,4 +152,3 @@ class WorldBankIndicatorsAdapter:
                 "latest_only": latest_only,
             },
         )
-
