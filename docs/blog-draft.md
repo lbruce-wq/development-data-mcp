@@ -9,6 +9,20 @@ consistent way to search and retrieve official statistics from sources including
 the World Bank, WHO, UNICEF, FAOSTAT, ILOSTAT, IMF, the UN SDG database, UNESCO,
 OECD and ADB.
 
+## What is an MCP?
+
+Model Context Protocol (MCP) is a standard way to connect an AI assistant to
+external tools and data. It is a little like giving the assistant a specialised
+set of search and retrieval functions that it can call while answering a
+question.
+
+Without this connection, an assistant may have to rely on general web search or
+information learned during training. With the Development Indicators MCP, it can
+search the participating data catalogues, read their metadata and request current
+observations in a consistent, structured format. The assistant does not need to
+learn a different API for every organisation, and the user does not need to know
+in advance which organisation publishes the best indicator.
+
 ## What it does
 
 The MCP lets an AI agent:
@@ -41,38 +55,75 @@ The hosted endpoint is:
 
 `https://indicatorsmcp.impactengines.ai/mcp`
 
-For Codex, run:
+### Codex
+
+The easiest method is simply to paste this into a Codex chat:
+
+> Please connect the Development Indicators MCP using this URL:
+> https://indicatorsmcp.impactengines.ai/mcp
+
+Codex can configure the connection for you. Restart Codex if prompted, then use
+`/mcp` to confirm that **Development Indicators** is available.
+
+If you prefer the command line, the equivalent command is:
 
 ```bash
 codex mcp add development-indicators --url https://indicatorsmcp.impactengines.ai/mcp
 ```
 
-Restart Codex, then use `/mcp` to confirm that **Development Indicators** and
-its tools are available.
+### Claude
+
+In Claude on the web or desktop, open **Settings**, choose **Connectors**, then
+**Add custom connector**. Enter a name such as `Development Indicators` and use:
+
+`https://indicatorsmcp.impactengines.ai/mcp`
+
+In Claude Code, you can instead paste this into the chat:
+
+> Please add this remote HTTP MCP server as `development-indicators`:
+> https://indicatorsmcp.impactengines.ai/mcp
+
+The equivalent Claude Code command is:
+
+```bash
+claude mcp add --transport http development-indicators https://indicatorsmcp.impactengines.ai/mcp
+```
+
+After connecting either client, ask it to confirm that the Development Indicators
+tools are available. No provider credentials are required for the main public
+data sources.
 
 Other clients that support remote MCP servers can connect to the same URL using
-Streamable HTTP. No provider credentials are required for the main public data
-sources.
+Streamable HTTP.
+
+## How to ask it questions
+
+Once connected, Codex or Claude may select the MCP automatically when a question
+clearly asks for development statistics. For more reliable results, start with
+**“Using the Development Indicators MCP…”**. You do not normally need to name a
+data source—the MCP can search across sources and explain the available matches.
 
 ## Example prompts
 
-> Find the World Bank GDP growth indicator and return annual values for Ghana,
-> Kenya and Uganda from 2019 to 2024. Include units, definitions and citations.
+> Using the Development Indicators MCP, find annual GDP growth for Ghana, Kenya
+> and Uganda from 2019 to 2024. Choose an appropriate official series and include
+> its source, definition, units and citations.
 
-> Find an official FAOSTAT maize production series and retrieve 2020–2023 data
-> for Uganda and Kenya. Preserve units, flags and source links.
+> Using the Development Indicators MCP, find official maize production data for
+> Uganda and Kenya from 2020 to 2023. Explain which source and series you selected,
+> and preserve units, flags and source links.
 
-> Compare suitable unemployment indicators from ILOSTAT for Ghana and Kenya.
-> Explain any differences in frequency, definition or dimensions before comparing
-> the values.
+> Using the Development Indicators MCP, compare the latest suitable unemployment
+> indicators for Ghana and Kenya. Explain the source selected and any differences
+> in frequency, definition or dimensions before comparing the values.
 
 > Search the available official sources for maternal mortality indicators. Show
 > the strongest matches and explain why similarly named series may not be directly
 > comparable.
 
-> Resolve Côte d'Ivoire, Tanzania and the United States to the geography codes
-> required by the service, then retrieve the latest population observations from
-> the World Bank.
+> Using the Development Indicators MCP, retrieve the latest official population
+> observations for Côte d'Ivoire, Tanzania and the United States. Include the
+> selected series, year, unit and citation.
 
 ## Open source
 
