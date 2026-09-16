@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "development-data-mcp"
-version = "0.4.0"
+version = "0.4.1"
 description = "A provenance-first MCP gateway for official international development statistics"
 readme = "README.md"
 license = { file = "LICENSE" }

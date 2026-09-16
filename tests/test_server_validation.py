@@ -53,5 +53,7 @@ async def test_mcp_uses_compact_text_with_structured_output() -> None:
     result = await mcp.call_tool(
         "resolve_geographies", {"names_or_codes": ["Ghana", "Atlantis"]}
     )
-    assert result.content[0].text == "Resolved 1 geographies; 1 unresolved."
+    assert result.content[0].text.startswith("Resolved 1 geographies; 1 unresolved.\n\n{")
+    assert '"iso3":"GHA"' in result.content[0].text
+    assert '"input":"Atlantis"' in result.content[0].text
     assert result.structuredContent["resolved"][0]["iso3"] == "GHA"

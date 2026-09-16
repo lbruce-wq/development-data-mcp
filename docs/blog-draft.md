@@ -55,43 +55,45 @@ The hosted endpoint is:
 
 `https://indicatorsmcp.impactengines.ai/mcp`
 
-### Codex
+### ChatGPT desktop app / Codex
 
-The easiest method is simply to paste this into a Codex chat:
+The easiest way is to paste this directly into a Codex chat:
 
-> Please connect the Development Indicators MCP using this URL:
-> https://indicatorsmcp.impactengines.ai/mcp
+> Install the Development Indicators MCP from https://indicatorsmcp.impactengines.ai/mcp
 
-Codex can configure the connection for you. Restart Codex if prompted, then use
-`/mcp` to confirm that **Development Indicators** is available.
+Codex should guide you through or complete the setup. If that does not work, add
+it manually in the ChatGPT desktop app:
 
-If you prefer the command line, the equivalent command is:
+1. Open **Settings > Plugins**.
+2. Select the **MCPs** tab.
+3. Choose **Add > Add MCP server**.
+4. Enter `Development Indicators` as the name.
+5. Select **Streamable HTTP** as the type.
+6. Enter `https://indicatorsmcp.impactengines.ai/mcp` as the server URL.
+7. Select **Save**.
 
-```bash
-codex mcp add development-indicators --url https://indicatorsmcp.impactengines.ai/mcp
-```
+No command line or API key is required. Start a new chat if the tools do not
+appear immediately, then ask Codex to confirm that the Development Indicators
+MCP is connected.
 
 ### Claude
 
-In Claude on the web or desktop, open **Settings**, choose **Connectors**, then
-**Add custom connector**. Enter a name such as `Development Indicators` and use:
+The easiest way is to paste this directly into a Claude chat:
 
-`https://indicatorsmcp.impactengines.ai/mcp`
+> Install the Development Indicators MCP from https://indicatorsmcp.impactengines.ai/mcp
 
-In Claude Code, you can instead paste this into the chat:
+Claude should guide you through or complete the setup. If that does not work,
+add it manually in the Claude desktop app:
 
-> Please add this remote HTTP MCP server as `development-indicators`:
-> https://indicatorsmcp.impactengines.ai/mcp
+1. Open **Settings > Connectors**.
+2. Select **Add**.
+3. Enter `Development Indicators` as the name.
+4. Enter `https://indicatorsmcp.impactengines.ai/mcp` as the MCP server URL.
+5. Select **Continue**.
+6. When Claude asks how to authenticate, select **No sign-in** to finish connecting it.
 
-The equivalent Claude Code command is:
-
-```bash
-claude mcp add --transport http development-indicators https://indicatorsmcp.impactengines.ai/mcp
-```
-
-After connecting either client, ask it to confirm that the Development Indicators
-tools are available. No provider credentials are required for the main public
-data sources.
+No command line or API key is required. Ask Claude to confirm that the
+Development Indicators tools are available if you want to check the connection.
 
 Other clients that support remote MCP servers can connect to the same URL using
 Streamable HTTP.

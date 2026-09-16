@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from datetime import UTC, datetime
 from time import monotonic
@@ -43,7 +44,7 @@ from .registry import (
 )
 from .relevance import rank_indicators
 
-SERVER_VERSION = "0.4.0"
+SERVER_VERSION = "0.4.1"
 SEARCH_CACHE_TTL_SECONDS = 900
 SEARCH_PROVIDER_TIMEOUT_SECONDS = 15
 _search_cache: dict[tuple[str, tuple[str, ...], int], tuple[float, SearchResponse]] = {}
@@ -74,14 +75,17 @@ def _result_summary(tool_name: str, data: dict[str, Any]) -> str:
 
 
 class CompactFastMCP(FastMCP):
-    """Keep structured results authoritative and make fallback text token-efficient."""
+    """Return results in both modern structured and broadly compatible text forms."""
 
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
         result = await super().call_tool(name, arguments)
         if isinstance(result, tuple) and len(result) == 2 and isinstance(result[1], dict):
             structured = result[1]
+            text_result = _result_summary(name, structured) + "\n\n" + json.dumps(
+                structured, ensure_ascii=False, separators=(",", ":")
+            )
             return CallToolResult(
-                content=[TextContent(type="text", text=_result_summary(name, structured))],
+                content=[TextContent(type="text", text=text_result)],
                 structuredContent=structured,
             )
         return result

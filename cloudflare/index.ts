@@ -22,7 +22,7 @@ export default {
     if (url.pathname === "/") {
       return Response.json({
         name: "Development Indicators MCP",
-        version: "0.4.0",
+        version: "0.4.1",
         status: "release-candidate",
         mcp_endpoint: "/mcp",
         sources: [
@@ -31,7 +31,7 @@ export default {
         ],
       });
     }
-    const id = env.MCP_CONTAINER.idFromName("development-indicators-mcp-v10");
+    const id = env.MCP_CONTAINER.idFromName("development-indicators-mcp-v11");
     return env.MCP_CONTAINER.get(id).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
