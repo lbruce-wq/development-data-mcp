@@ -7,9 +7,16 @@ name = "development-data-mcp"
 version = "0.4.0"
 description = "A provenance-first MCP gateway for official international development statistics"
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
 authors = [{ name = "Impact Engines" }]
+keywords = ["mcp", "development-data", "official-statistics", "open-data"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
 dependencies = [
   "httpx>=0.27,<1",
   "mcp>=1.12,<2",

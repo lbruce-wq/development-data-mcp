@@ -2,9 +2,16 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "development-data-mcp",
   "main": "cloudflare/index.ts",
+  "workers_dev": true,
   "compatibility_date": "2026-09-12",
   "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
+  "routes": [
+    {
+      "pattern": "indicatorsmcp.impactengines.ai",
+      "custom_domain": true
+    }
+  ],
   "containers": [
     {
       "class_name": "DevelopmentDataContainer",

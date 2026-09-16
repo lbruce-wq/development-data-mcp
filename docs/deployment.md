@@ -1,40 +1,63 @@
 # Deployment
 
-## Local verification
-
-The Python service has been verified in three ways:
-
-1. unit tests and linting;
-2. live upstream queries to World Bank, WHO and UNICEF;
-3. a real Streamable HTTP MCP client session that initialized the server,
-   listed all seven tools, and called `list_sources` successfully.
-
-The Docker image and Cloudflare Worker wrapper also build successfully.
-
-## Cloudflare architecture
+The hosted service runs at `https://indicatorsmcp.impactengines.ai/mcp`. Its
+Cloudflare architecture is:
 
 ```text
 MCP client -> Cloudflare Worker -> singleton Container -> Python FastMCP -> official APIs
 ```
 
-The Worker is deliberately a newly named project, `development-data-mcp`. It
-does not reuse or overwrite an existing Impact Engines Pages project.
+The Worker is an isolated project named `development-data-mcp`; it does not
+reuse or overwrite an Impact Engines Pages project.
 
-## Current account prerequisite
+## Deploy to your Cloudflare account
 
-Cloudflare Containers require Workers Paid. The deployment credential must also
-be authorised for the Containers API in addition to Workers scripts and Durable
-Objects. The current Impact Engines token can upload the Worker but receives a
-403 response from `/containers/me`, so no usable public route has yet been
-published.
+Cloudflare Containers require a Workers Paid plan. Install Node.js 24 and
+Python 3.11, fork or clone the repository, then:
 
-Once the plan and token permission are enabled:
+1. Edit the Worker `name` and custom-domain `routes` in `wrangler.jsonc`.
+2. Run `npm ci`.
+3. Authenticate with `npx wrangler login`.
+4. Add any optional credentials with `npx wrangler secret put <NAME>`.
+5. Run `npm run deploy`.
+6. Verify the root status route and `/mcp` with a real MCP client.
 
-```powershell
-npm run deploy
+The service does not require provider credentials for its public data sources.
+`FAOSTAT_USER`, `FAOSTAT_PASSWORD`, and `UN_POPULATION_TOKEN` enable optional
+protected upstream endpoints. Never put these values in source control.
+
+## Deploy with Docker elsewhere
+
+The included Dockerfile is platform-neutral. Run it on any host capable of
+keeping an HTTP service online:
+
+```bash
+docker build -t development-data-mcp .
+docker run --rm -p 8000:8000 \
+  -e MCP_TRANSPORT=streamable-http \
+  -e MCP_HOST=0.0.0.0 \
+  -e MCP_PORT=8000 \
+  development-data-mcp
 ```
 
-After the `workers.dev` endpoint passes an MCP client test, attach
-`data.impactengines.ai` as the custom domain. Authentication and rate limiting
-should be added before describing the service as production-ready; a temporary
-public alpha may remain read-only and deliberately low-capacity.
+Place a TLS-terminating reverse proxy in front of port 8000. Add authentication,
+rate limiting, request-size limits, monitoring and audit logging appropriate to
+your environment.
+
+## Release verification
+
+Before deployment:
+
+```bash
+pip install -e ".[dev]"
+ruff check .
+pytest
+npm ci
+npm run typecheck
+npx wrangler deploy --dry-run
+```
+
+After deployment, verify that the MCP handshake reports the expected package
+version, all tools expose output schemas, and at least one public observation
+query succeeds. The hosted service should also return a small JSON status
+response at its root URL.

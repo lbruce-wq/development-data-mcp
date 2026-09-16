@@ -2,6 +2,11 @@
 
 A provenance-first Model Context Protocol gateway for official international-development indicators.
 
+**Hosted MCP endpoint:** `https://indicatorsmcp.impactengines.ai/mcp`
+
+[![CI](https://github.com/Impact-Engines/development-data-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Impact-Engines/development-data-mcp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 The project aims to let AI agents discover and query authoritative indicators across institutions such as the World Bank, UN agencies, FAO, WHO, UNICEF, ILO and the DHS Program through one consistent interface. It preserves definitions, units, dimensions, source codes and citations rather than returning uncited prose.
 
 ## Current milestone
@@ -23,7 +28,7 @@ The repository contains a working vertical slice:
 - tools to resolve country names, inspect metadata and retrieve observations;
 - unit tests for normalization and source behaviour.
 
-This is an early prototype, not a production statistical service.
+This is a public beta, not a production statistical service. The hosted instance is provided for evaluation; you can also run or deploy your own copy.
 
 ## MCP tools
 
@@ -53,6 +58,8 @@ pytest
 development-data-mcp
 ```
 
+For macOS or Linux, activate the environment with `source .venv/bin/activate`.
+
 Run the live-source smoke benchmark with:
 
 ```powershell
@@ -75,10 +82,10 @@ The MCP endpoint is then exposed at `/mcp`. Production deployment must add HTTPS
 
 ## Install in Codex
 
-The hosted alpha uses Streamable HTTP:
+The hosted service uses Streamable HTTP:
 
 ```powershell
-codex mcp add development-indicators --url https://development-data-mcp.lbruce-2ff.workers.dev/mcp
+codex mcp add development-indicators --url https://indicatorsmcp.impactengines.ai/mcp
 codex mcp list
 ```
 
@@ -90,7 +97,7 @@ Equivalent `~/.codex/config.toml` configuration:
 
 ```toml
 [mcp_servers.development-indicators]
-url = "https://development-data-mcp.lbruce-2ff.workers.dev/mcp"
+url = "https://indicatorsmcp.impactengines.ai/mcp"
 startup_timeout_sec = 30
 tool_timeout_sec = 180
 ```
@@ -110,6 +117,44 @@ remains `/mcp`. A production deployment should initially use its isolated
 npm install
 npm run deploy
 ```
+
+To deploy under a different Worker name or hostname, edit `name` and `routes` in
+`wrangler.jsonc`. Remove the `routes` block if you only want a `workers.dev`
+endpoint. Authenticate Wrangler with your own Cloudflare account before running
+the deploy command; the repository contains no Impact Engines credentials.
+
+Optional provider credentials can be added to your Worker without committing
+them:
+
+```powershell
+npx wrangler secret put FAOSTAT_USER
+npx wrangler secret put FAOSTAT_PASSWORD
+npx wrangler secret put UN_POPULATION_TOKEN
+```
+
+See [docs/deployment.md](docs/deployment.md) for the deployment architecture,
+verification checklist and non-Cloudflare Docker instructions.
+
+## Run with Docker
+
+```bash
+docker build -t development-data-mcp .
+docker run --rm -p 8000:8000 \
+  -e MCP_TRANSPORT=streamable-http \
+  -e MCP_HOST=0.0.0.0 \
+  -e MCP_PORT=8000 \
+  development-data-mcp
+```
+
+The endpoint will be available at `http://localhost:8000/mcp`. Put it behind
+HTTPS and suitable access controls before exposing it to the public internet.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `ruff check .`, `pytest`, and
+`npm run typecheck` before submitting a change. See [CONTRIBUTING.md](CONTRIBUTING.md)
+for the full development workflow and [SECURITY.md](SECURITY.md) for private
+vulnerability reporting guidance.
 
 Cloudflare Containers require a Workers paid plan. FAOSTAT credentials, when
 configured, must be stored with Wrangler secrets rather than committed.
@@ -147,6 +192,7 @@ remain catalogue-discovery integrations rather than observation APIs.
 - Microdata catalogue discovery does not imply permission to download restricted files.
 - Large results should be exported rather than placed directly in model context.
 
-## Licence
+## License
 
-Apache-2.0. Upstream data remain subject to each publisher's terms, licences and attribution requirements.
+The software is released under the [MIT License](LICENSE). Upstream data remain
+subject to each publisher's terms, licences and attribution requirements.
