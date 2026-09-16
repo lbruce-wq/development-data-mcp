@@ -1,37 +1,86 @@
-# Building a trustworthy bridge between AI agents and development data
+# Official development data for AI agents
 
-*Draft for Impact Engines — reviewed 12 September 2026*
+Finding a development indicator should be simple. In practice, the data are
+spread across many organisations, APIs and catalogue systems. Similar indicator
+names can also hide important differences in definitions, units and methods.
 
-Ask an AI assistant for a development statistic and it will often produce a plausible answer. The harder questions are: which indicator did it choose, whose estimate is it, what definition and unit apply, and can anyone reproduce the result?
-
-Official development data are abundant, but fragmented. The World Bank, WHO, UNICEF, FAO and other institutions publish thousands of indicators through different catalogues and APIs. Each source has its own identifiers, dimensions and conventions. Two series with almost identical names can measure different things. A value might be nationally reported, estimated from a survey, harmonised by an international agency, modelled, or projected. Those distinctions are not footnotes; they determine whether a comparison is defensible.
-
-Impact Engines is building an open-source Development Data MCP to make those systems safer and easier for AI agents to use.
+Impact Engines' Development Indicators MCP gives compatible AI assistants one
+consistent way to search and retrieve official statistics from sources including
+the World Bank, WHO, UNICEF, FAOSTAT, ILOSTAT, IMF, the UN SDG database, UNESCO,
+OECD and ADB.
 
 ## What it does
 
-The service acts as a catalogue and routing layer rather than copying every statistical database into one warehouse. An agent can search a common metadata index, inspect candidate definitions, select a source-qualified series, and retrieve observations from the official provider. Results retain the source series code, unit, dimensions, status flags, retrieval time, citation and canonical link.
+The MCP lets an AI agent:
 
-The first prototype connects live to World Bank Indicators, the WHO Global Health Observatory and UNICEF's SDMX service. A FAOSTAT connector is being prepared with on-demand authentication. It also points researchers towards relevant microdata catalogues—including DHS, MICS, IPUMS and the World Bank Microdata Library—while making clear that downloading microdata and calculating a new estimate is a different task from retrieving a published indicator.
+- search official indicator catalogues;
+- inspect definitions, units and source metadata;
+- resolve country names to standard codes;
+- retrieve observations directly from publishers;
+- compare source-qualified series without silently treating them as equivalent;
+- retain citations, provider codes, dimensions and status flags.
 
-The MCP can already compare source-qualified series side by side. It does not silently collapse them into a single supposedly authoritative number. Instead, it warns when definitions, units or provider multipliers differ and preserves the evidence an analyst needs to decide whether comparison is appropriate.
+It does not invent estimates or merge similar-looking indicators. The aim is to
+help an agent reach a traceable answer while preserving the statistical context
+needed to assess it.
 
-## Why MCP?
+## Why it is needed
 
-Model Context Protocol gives AI clients a standard way to call external tools. A hosted MCP server can let compatible assistants search and retrieve official statistics without requiring each user—or each agent—to learn several APIs and SDMX query structures.
+General web search is useful for finding reports, but it is a weak interface for
+repeatable statistical work. An AI assistant may select the wrong series, omit a
+unit, confuse national and modelled estimates, or provide a number that is hard
+to reproduce.
 
-MCP is only the interface. The important work sits behind it: metadata discovery, validation, source-specific adapters, transparent normalization and provenance. Our goal is not to make an AI sound more confident. It is to make its statistical claims easier to verify.
+This MCP connects the assistant to official data APIs and returns structured
+results with their provenance. It reduces the time spent learning different API
+formats without removing the need to check definitions and comparability.
 
-## Why we are building it
+## Set it up
 
-Researchers and development organisations spend considerable time locating the right series, resolving country and indicator codes, and reconstructing citations. AI can reduce that friction, but only if it is connected to authoritative sources and prevented from guessing across ambiguous concepts.
+The hosted endpoint is:
 
-We also see this as a small piece of open digital public infrastructure. A shared, well-tested gateway could support research assistants, country diagnostics, programme design, donor reporting and statistical training. Open source makes the connectors and safeguards inspectable, gives institutions the option to run the service themselves, and allows the development-data community to extend it.
+`https://indicatorsmcp.impactengines.ai/mcp`
 
-## What comes next
+For Codex, run:
 
-The project is still an alpha. Before calling it production-ready we intend to expand source coverage, improve metadata indexing, add caching and rate limits, test a public hosted endpoint, and publish a benchmark made from realistic multi-source research questions. The benchmark will test not only whether the service returns numbers, but whether it returns the correct definitions, dimensions and citations—and whether it knows when two numbers should not be treated as interchangeable.
+```bash
+codex mcp add development-indicators --url https://indicatorsmcp.impactengines.ai/mcp
+```
 
-We would particularly like to work with national statistics offices, development researchers and civil-society organisations as design partners. The most useful feedback is not “can it find data?” but “does it help analysts reach a defensible answer faster without losing the statistical context?”
+Restart Codex, then use `/mcp` to confirm that **Development Indicators** and
+its tools are available.
 
-Development statistics should be easier for AI systems to use. They should not become easier to misuse. That is the gap we are trying to close.
+Other clients that support remote MCP servers can connect to the same URL using
+Streamable HTTP. No provider credentials are required for the main public data
+sources.
+
+## Example prompts
+
+> Find the World Bank GDP growth indicator and return annual values for Ghana,
+> Kenya and Uganda from 2019 to 2024. Include units, definitions and citations.
+
+> Find an official FAOSTAT maize production series and retrieve 2020–2023 data
+> for Uganda and Kenya. Preserve units, flags and source links.
+
+> Compare suitable unemployment indicators from ILOSTAT for Ghana and Kenya.
+> Explain any differences in frequency, definition or dimensions before comparing
+> the values.
+
+> Search the available official sources for maternal mortality indicators. Show
+> the strongest matches and explain why similarly named series may not be directly
+> comparable.
+
+> Resolve Côte d'Ivoire, Tanzania and the United States to the geography codes
+> required by the service, then retrieve the latest population observations from
+> the World Bank.
+
+## Open source
+
+The complete source code is being released under the permissive MIT License. You
+can inspect the adapters and safeguards, contribute improvements, fork the project,
+or host your own copy with Docker or Cloudflare Workers.
+
+GitHub: **[public repository link to be added when publishing is complete]**
+
+The hosted service is currently a public beta. Feedback on indicator discovery,
+metadata quality, source coverage and real research workflows is welcome.
