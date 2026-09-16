@@ -4,7 +4,7 @@ A provenance-first Model Context Protocol gateway for official international-dev
 
 **Hosted MCP endpoint:** `https://indicatorsmcp.impactengines.ai/mcp`
 
-[![CI](https://github.com/Impact-Engines/development-data-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Impact-Engines/development-data-mcp/actions/workflows/ci.yml)
+[![CI](https://github.com/lbruce-wq/development-data-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/lbruce-wq/development-data-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 The project aims to let AI agents discover and query authoritative indicators across institutions such as the World Bank, UN agencies, FAO, WHO, UNICEF, ILO and the DHS Program through one consistent interface. It preserves definitions, units, dimensions, source codes and citations rather than returning uncited prose.

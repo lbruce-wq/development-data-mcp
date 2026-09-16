@@ -133,7 +133,7 @@ The complete source code is being released under the permissive MIT License. You
 can inspect the adapters and safeguards, contribute improvements, fork the project,
 or host your own copy with Docker or Cloudflare Workers.
 
-GitHub: **[public repository link to be added when publishing is complete]**
+GitHub: **https://github.com/lbruce-wq/development-data-mcp**
 
 The hosted service is currently a public beta. Feedback on indicator discovery,
 metadata quality, source coverage and real research workflows is welcome.
