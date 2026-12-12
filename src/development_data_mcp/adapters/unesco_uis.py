@@ -5,6 +5,7 @@ from typing import ClassVar
 
 import httpx
 
+from ..latest import latest_observations
 from ..models import IndicatorMetadata, Observation, ObservationResult
 
 
@@ -88,9 +89,6 @@ class UnescoUisAdapter:
             if (start_year is None or int(r["year"]) >= start_year)
             and (end_year is None or int(r["year"]) <= end_year)
         ]
-        if latest_only and rows:
-            latest = max(int(r["year"]) for r in rows)
-            rows = [r for r in rows if int(r["year"]) == latest]
         observations = [
             Observation(
                 source_id=self.source_id,
@@ -113,6 +111,8 @@ class UnescoUisAdapter:
             )
             for r in rows
         ]
+        if latest_only:
+            observations = latest_observations(observations)
         return ObservationResult(
             metadata=metadata,
             observations=observations,

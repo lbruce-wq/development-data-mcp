@@ -7,6 +7,7 @@ from typing import ClassVar
 
 import httpx
 
+from ..latest import latest_observations
 from ..models import IndicatorMetadata, Observation, ObservationResult
 
 
@@ -104,9 +105,6 @@ class IlostatAdapter:
             if end_year is not None and int(year) > end_year:
                 continue
             selected.append(row)
-        if latest_only and selected:
-            latest = max(int(row["time"][:4]) for row in selected)
-            selected = [row for row in selected if int(row["time"][:4]) == latest]
         metadata = await self.get_metadata(series_code)
         observations = []
         for row in selected:
@@ -135,6 +133,8 @@ class IlostatAdapter:
                     original=row,
                 )
             )
+        if latest_only:
+            observations = latest_observations(observations)
         return ObservationResult(
             metadata=metadata,
             observations=observations,

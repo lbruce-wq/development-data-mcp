@@ -90,10 +90,10 @@ class WorldBankIndicatorsAdapter:
         metadata = await self.get_metadata(series_code)
         countries = ";".join(code.upper() for code in country_codes)
         params: dict[str, str | int] = {"format": "json", "per_page": 20000}
-        if start_year is not None or end_year is not None:
-            first = start_year if start_year is not None else end_year
-            last = end_year if end_year is not None else start_year
-            params["date"] = f"{first}:{last}"
+        if (start_year is None) != (end_year is None):
+            raise ValueError("Supply both start_year and end_year for World Bank ranges.")
+        if start_year is not None:
+            params["date"] = f"{start_year}:{end_year}"
         if latest_only:
             params["mrv"] = 1
 

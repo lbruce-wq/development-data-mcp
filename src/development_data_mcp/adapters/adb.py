@@ -7,6 +7,7 @@ from typing import ClassVar
 
 import httpx
 
+from ..latest import latest_observations
 from ..models import IndicatorMetadata, Observation, ObservationResult
 
 
@@ -112,9 +113,6 @@ class AdbSdmxAdapter:
         rows = list(csv.DictReader(io.StringIO(response.text)))
         wanted = {c.upper() for c in country_codes}
         rows = [r for r in rows if r.get("ECONOMY_CODE") in wanted]
-        if latest_only and rows:
-            latest = max(r.get("TIME_PERIOD", "") for r in rows)
-            rows = [r for r in rows if r.get("TIME_PERIOD") == latest]
         metadata = await self.get_metadata(series_code)
         obs = []
         for r in rows:
@@ -147,6 +145,8 @@ class AdbSdmxAdapter:
                     original=r,
                 )
             )
+        if latest_only:
+            obs = latest_observations(obs)
         return ObservationResult(
             metadata=metadata,
             observations=obs,

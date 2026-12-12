@@ -44,8 +44,9 @@ from .registry import (
 )
 from .relevance import rank_indicators
 
-SERVER_VERSION = "0.4.1"
+SERVER_VERSION = "0.4.2"
 SEARCH_CACHE_TTL_SECONDS = 900
+MAX_SEARCH_ENTRIES = 128
 SEARCH_PROVIDER_TIMEOUT_SECONDS = 15
 _search_cache: dict[tuple[str, tuple[str, ...], int], tuple[float, SearchResponse]] = {}
 
@@ -264,6 +265,10 @@ async def search_indicators(
             ],
         )
     cache_key = (query.casefold().strip(), tuple(sorted(source_ids or [])), limit)
+    now = monotonic()
+    for key, (created, _) in list(_search_cache.items()):
+        if now - created >= SEARCH_CACHE_TTL_SECONDS:
+            del _search_cache[key]
     cached = _search_cache.get(cache_key)
     if cached and monotonic() - cached[0] < SEARCH_CACHE_TTL_SECONDS:
         response = cached[1].model_copy(deep=True)
@@ -326,6 +331,9 @@ async def search_indicators(
         failed_sources=failures,
         cached_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
     )
+    _search_cache.pop(cache_key, None)
+    while len(_search_cache) >= MAX_SEARCH_ENTRIES:
+        del _search_cache[next(iter(_search_cache))]
     _search_cache[cache_key] = (monotonic(), response.model_copy(deep=True))
     return response
 
@@ -460,6 +468,7 @@ async def get_observations(
             "Suggested action: run search_indicators first."
         )
     adapters = {
+        "un_population": UnPopulationAdapter,
         "world_bank": WorldBankIndicatorsAdapter,
         "who_gho": WhoGhoAdapter,
         "unicef": UnicefSdmxAdapter,
@@ -476,6 +485,8 @@ async def get_observations(
             f"SOURCE_NOT_CONFIGURED: Observation retrieval is not active for '{source_id}'."
         )
     country_codes = validate_observation_query(country_codes, start_year, end_year)
+    if source_id in {"world_bank", "faostat"} and (start_year is None) != (end_year is None):
+        raise ValueError(f"{source_id} requires both start_year and end_year for a date range.")
     result = await adapters[source_id]().get_observations(
         series_code=series_code,
         country_codes=country_codes,

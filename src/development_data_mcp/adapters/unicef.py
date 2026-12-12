@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 import httpx
 
+from ..latest import latest_observations
 from ..models import IndicatorMetadata, Observation, ObservationResult
 
 
@@ -139,12 +140,6 @@ class UnicefSdmxAdapter:
             if owns_client:
                 await client.aclose()
 
-        if latest_only:
-            latest: dict[str, dict[str, str]] = {}
-            for row in sorted(rows, key=lambda item: item.get("TIME_PERIOD", ""), reverse=True):
-                latest.setdefault(row.get("REF_AREA", ""), row)
-            rows = list(latest.values())
-
         observations = []
         for row in rows:
             raw_value = row.get("OBS_VALUE", "")
@@ -195,6 +190,8 @@ class UnicefSdmxAdapter:
         ]
         if not observations:
             warnings.append("The official UNICEF API returned no observations for this query.")
+        if latest_only:
+            observations = latest_observations(observations)
         return ObservationResult(
             metadata=metadata,
             observations=observations,

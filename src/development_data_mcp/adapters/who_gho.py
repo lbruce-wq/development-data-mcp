@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 import httpx
 
+from ..latest import latest_observations
 from ..models import IndicatorMetadata, Observation, ObservationResult
 
 
@@ -92,21 +93,6 @@ class WhoGhoAdapter:
             {"$filter": " and ".join(filters), "$orderby": "SpatialDim,TimeDim desc"},
         )
         rows = payload.get("value", [])
-        if latest_only:
-            latest: dict[tuple, dict] = {}
-            for row in rows:
-                dimension_key = (
-                    row.get("SpatialDim"),
-                    row.get("Dim1Type"),
-                    row.get("Dim1"),
-                    row.get("Dim2Type"),
-                    row.get("Dim2"),
-                    row.get("Dim3Type"),
-                    row.get("Dim3"),
-                )
-                latest.setdefault(dimension_key, row)
-            rows = list(latest.values())
-
         observations = []
         for row in rows:
             dimensions = {
@@ -145,6 +131,8 @@ class WhoGhoAdapter:
         warnings = []
         if not observations:
             warnings.append("The official WHO API returned no observations for this query.")
+        if latest_only:
+            observations = latest_observations(observations)
         return ObservationResult(
             metadata=metadata,
             observations=observations,

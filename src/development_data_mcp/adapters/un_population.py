@@ -5,6 +5,7 @@ from collections.abc import Sequence
 
 import httpx
 
+from ..latest import latest_observations
 from ..models import IndicatorMetadata, Observation, ObservationResult
 
 
@@ -83,6 +84,8 @@ class UnPopulationAdapter:
         end_year: int | None = None,
         latest_only: bool = False,
     ) -> ObservationResult:
+        if not self.token:
+            raise RuntimeError("UN Population observations require UN_POPULATION_TOKEN.")
         locations = (await self._json("locations", {"pageSize": 1000})).get("data", [])
         by_iso = {r.get("iso3"): str(r["id"]) for r in locations}
         missing = [c for c in country_codes if c.upper() not in by_iso]
@@ -92,16 +95,21 @@ class UnPopulationAdapter:
             )
         params = {"startYear": start_year, "endYear": end_year, "pageSize": 100}
         path = f"data/indicators/{series_code}/locations/{','.join(by_iso[c.upper()] for c in country_codes)}"
-        payload = await self._json(path, {k: v for k, v in params.items() if v is not None}, True)
-        rows = payload.get("data", [])
+        params = {k: v for k, v in params.items() if v is not None}
+        rows = []
+        previous = None
+        for page in range(1, 101):
+            payload = await self._json(path, {**params, "pageNumber": page}, True)
+            batch = payload["data"]
+            if page > 1 and (not batch or batch == previous):
+                raise ValueError("Incomplete UN Population pages. Narrow the year range.")
+            rows.extend(batch)
+            previous = batch
+            if not payload.get("nextPage") and page >= int(payload.get("pages") or 1):
+                break
+        else:
+            raise ValueError("UN Population query too large. Narrow the year range.")
         meta = await self.get_metadata(series_code)
-        if latest_only and rows:
-            latest = max(int(r.get("timeLabel") or r.get("timeMid") or r.get("year")) for r in rows)
-            rows = [
-                r
-                for r in rows
-                if int(r.get("timeLabel") or r.get("timeMid") or r.get("year")) == latest
-            ]
         iso_by_id = {str(r["id"]): r.get("iso3") for r in locations}
         obs = []
         for r in rows:
@@ -133,6 +141,8 @@ class UnPopulationAdapter:
                     original=r,
                 )
             )
+        if latest_only:
+            obs = latest_observations(obs)
         return ObservationResult(
             metadata=meta,
             observations=obs,
