@@ -8,6 +8,7 @@ from typing import Any, ClassVar
 
 import httpx
 
+from ..latest import latest_observations
 from ..models import IndicatorMetadata, Observation, ObservationResult
 from ..relevance import normalize
 from .faostat_auth import FaostatTokenProvider
@@ -149,11 +150,9 @@ class FaostatAdapter:
                 + ", ".join(unsupported)
             )
         areas = [country_map[code.upper()] for code in country_codes]
-        if start_year is None and end_year is None:
-            raise ValueError("FAOSTAT queries require a start_year or end_year to bound results.")
-        first = start_year if start_year is not None else end_year
-        last = end_year if end_year is not None else start_year
-        years = list(range(int(first), int(last) + 1))
+        if start_year is None or end_year is None:
+            raise ValueError("FAOSTAT queries require both start_year and end_year.")
+        years = list(range(start_year, end_year + 1))
         token = await self._tokens.get_token()
         params = {
             "area": ",".join(areas),
@@ -181,12 +180,6 @@ class FaostatAdapter:
         finally:
             if owns_client:
                 await client.aclose()
-
-        if latest_only:
-            latest: dict[str, dict[str, str]] = {}
-            for row in sorted(rows, key=lambda entry: entry.get("Year", ""), reverse=True):
-                latest.setdefault(row.get("Area Code (ISO3)") or row.get("Area", ""), row)
-            rows = list(latest.values())
 
         observations = []
         iso3_by_area = {area: iso3 for iso3, area in country_map.items()}
@@ -224,6 +217,8 @@ class FaostatAdapter:
         warnings = []
         if not observations:
             warnings.append("The official FAOSTAT API returned no observations for this query.")
+        if latest_only:
+            observations = latest_observations(observations)
         return ObservationResult(
             metadata=metadata,
             observations=observations,

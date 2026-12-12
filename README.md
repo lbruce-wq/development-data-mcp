@@ -196,3 +196,7 @@ remain catalogue-discovery integrations rather than observation APIs.
 
 The software is released under the [MIT License](LICENSE). Upstream data remain
 subject to each publisher's terms, licences and attribution requirements.
+
+## 0.4.2 query behaviour
+
+Latest observations retain each geography and dimension group, including ties, for UNESCO, ADB, ILOSTAT, SDG, UN Population, WHO, UNICEF and FAOSTAT. Supply both years for bounded World Bank and FAOSTAT requests. FAOSTAT requires a range. UN Population retrieval requires the server token. Search cache entries expire after 15 minutes and the cache holds at most 128 queries.

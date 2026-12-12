@@ -6,6 +6,7 @@ from typing import ClassVar
 import httpx
 import pycountry
 
+from ..latest import latest_observations
 from ..models import IndicatorMetadata, Observation, ObservationResult
 
 
@@ -102,9 +103,6 @@ class UnsdSdgAdapter:
             }
         )
         iso_by_numeric = {self._area_code(code): code.upper() for code in country_codes}
-        if latest_only and rows:
-            latest = max(float(row.get("timePeriodStart", 0)) for row in rows)
-            rows = [row for row in rows if float(row.get("timePeriodStart", 0)) == latest]
         observations = []
         for row in rows:
             raw = row.get("value")
@@ -138,6 +136,8 @@ class UnsdSdgAdapter:
                     original=row,
                 )
             )
+        if latest_only:
+            observations = latest_observations(observations)
         return ObservationResult(
             metadata=metadata,
             observations=observations,
