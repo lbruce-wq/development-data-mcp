@@ -79,6 +79,34 @@ class WorldBankIndicatorsAdapter:
             if owns_client:
                 await client.aclose()
 
+    async def _country_history(self, client, code, series_code, start, end, latest_only):
+        """Retry a failed bulk query only when a complete annual series is available."""
+        response = await client.get(
+            f"{self.base_url}/country/{code}/indicator/{series_code}",
+            params={"format": "json", "per_page": 100},
+            timeout=10,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, list) or len(payload) != 2 or not isinstance(payload[1], list):
+            raise ValueError(f"Invalid World Bank history for {code}.")
+        page, rows = payload
+        if int(page.get("pages", 0)) != 1 or int(page.get("total", -1)) != len(rows):
+            raise ValueError(f"Incomplete World Bank history for {code}. Narrow the query.")
+        if any(
+            row.get("countryiso3code") != code
+            or not str(row.get("date")).isdigit()
+            or len(str(row["date"])) != 4
+            for row in rows
+        ):
+            raise ValueError(f"Expected annual World Bank data for {code}.")
+        if start is not None:
+            rows = [row for row in rows if start <= int(row["date"]) <= end]
+        if latest_only and rows:
+            year = max(int(row["date"]) for row in rows)
+            rows = [row for row in rows if int(row["date"]) == year]
+        return rows
+
     async def get_observations(
         self,
         series_code: str,
@@ -103,9 +131,19 @@ class WorldBankIndicatorsAdapter:
             response = await client.get(
                 f"{self.base_url}/country/{countries}/indicator/{series_code}", params=params
             )
-            response.raise_for_status()
-            payload = response.json()
-            rows = payload[1] if isinstance(payload, list) and len(payload) > 1 else []
+            fallback = response.status_code in {502, 503, 504} and len(country_codes) <= 5
+            if fallback:
+                rows = []
+                for code in country_codes:
+                    rows.extend(
+                        await self._country_history(
+                            client, code.upper(), series_code, start_year, end_year, latest_only
+                        )
+                    )
+            else:
+                response.raise_for_status()
+                payload = response.json()
+                rows = payload[1] if isinstance(payload, list) and len(payload) > 1 else []
         finally:
             if owns_client:
                 await client.aclose()
@@ -137,6 +175,10 @@ class WorldBankIndicatorsAdapter:
             )
 
         warnings = []
+        if fallback:
+            warnings.append(
+                "The World Bank bulk request failed. Used individual country histories."
+            )
         if not observations:
             warnings.append("The official API returned no observations for this query.")
         if observations and all(item.value is None for item in observations):
