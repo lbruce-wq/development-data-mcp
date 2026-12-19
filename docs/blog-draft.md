@@ -135,5 +135,5 @@ or host your own copy with Docker or Cloudflare Workers.
 
 GitHub: **https://github.com/lbruce-wq/development-data-mcp**
 
-The hosted service is currently a public beta. Feedback on indicator discovery,
+The stable hosted service is publicly available. Feedback on indicator discovery,
 metadata quality, source coverage and real research workflows is welcome.

@@ -23,7 +23,7 @@ export default {
       return Response.json({
         name: "Development Indicators MCP",
         version: "0.4.1",
-        status: "release-candidate",
+        status: "stable",
         mcp_endpoint: "/mcp",
         sources: [
           "world_bank", "who_gho", "unicef", "faostat", "ilostat", "imf",

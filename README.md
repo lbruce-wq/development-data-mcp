@@ -9,9 +9,9 @@ A provenance-first Model Context Protocol gateway for official international-dev
 
 The project aims to let AI agents discover and query authoritative indicators across institutions such as the World Bank, UN agencies, FAO, WHO, UNICEF, ILO and the DHS Program through one consistent interface. It preserves definitions, units, dimensions, source codes and citations rather than returning uncited prose.
 
-## Current milestone
+## Features
 
-The repository contains a working vertical slice:
+Development Indicators MCP includes:
 
 - remote-capable MCP server using Streamable HTTP, with stdio support for local clients;
 - source registry describing APIs, authentication and capabilities;
@@ -28,7 +28,7 @@ The repository contains a working vertical slice:
 - tools to resolve country names, inspect metadata and retrieve observations;
 - unit tests for normalization and source behaviour.
 
-This is a public beta, not a production statistical service. The hosted instance is provided for evaluation; you can also run or deploy your own copy.
+Development Indicators MCP is a stable public service. You can connect to the hosted endpoint or run and deploy your own copy. Coverage and availability depend on the upstream data providers. Use the returned citations, metadata and warnings to verify figures for publication.
 
 ## MCP tools
 
